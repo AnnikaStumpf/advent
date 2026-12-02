@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⛵ Adventskalender für Michi & Vroni ⛵</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a2847;
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #eee, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 60px 70px, #fff, rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 50px 50px, #fff, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 200px 200px;
+            animation: twinkle 5s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 25px;
+            padding: 40px 20px;
+        }
+
+        .door-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            cursor: pointer;
+        }
+
+        .door-box {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            border: 3px solid #d4af37;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .door-front {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            z-index: 10;
+            transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55), opacity 0.6s ease;
+            transform-origin: left center;
+        }
+
+        .door-front.locked {
+            position: relative;
+        }
+
+        .door-front.locked::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 5;
+            border-radius: 10px;
+        }
+
+        .door-front.locked::after {
+            content: '🔒';
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            font-size: 1.5em;
+            z-index: 6;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .door-front.closed {
+            transform: scaleX(1) rotateY(0deg);
+            opacity: 1;
+        }
+
+        .door-front.open {
+            transform: scaleX(0) rotateY(-90deg);
+            opacity: 0;
+        }
+
+        .door-front:hover:not(.locked) {
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        .door-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .lock-icon {
+            font-size: 1.5em;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .door-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #fff59d 0%, #fff176 100%);
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+        }
+
+        .audio-player {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 10px;
+        }
+
+        .ball {
+            width: 80px;
+            height: 80px;
+            position: absolute;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: transform 0.2s ease;
+        }
+
+        .ball:hover {
+            transform: scale(1.1);
+        }
+
+        .ball img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .ball-number {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.1em;
+            font-weight: bold;
+            color: white;
+            z-index: 2;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .hint-text {
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.5em;
+            color: black;
+            text-align: center;
+            white-space: nowrap;
+            z-index: 3;
+        }
+
+        .ball-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2em;
+            z-index: 2;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .special-message {
+            font-size: 2em;
+            text-align: center;
+            color: #333;
+            font-weight: bold;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            height: 100%;
+            width: 100%;
+        }
+
+        .special-message img {
+            max-width: 80%;
+            max-height: 70%;
+            object-fit: contain;
+        }
+
+        .special-message-text {
+            font-size: 0.5em;
+            font-weight: normal;
+            line-height: 1.2;
+            color: #666;
+        }
+
+        .no-audio {
+            font-size: 1.2em;
+            color: #999;
+        }
+
+        @media (max-width: 768px) {
+            .calendar-grid {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 15px;
+                padding: 20px 10px;
+            }
+
+            .door-container:nth-child(11),
+            .door-container:nth-child(12),
+            .door-container:nth-child(17),
+            .door-container:nth-child(18) {
+                aspect-ratio: auto;
+            }
+
+            .ball {
+                width: 60px;
+                height: 60px;
+            }
+
+            .ball-number {
+                font-size: 0.9em;
+            }
+        }
+
+        .debug-toggle {
+            display: none;
+        }
+
+        #unlockAllBtn {
+            padding: 10px 20px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            font-weight: bold;
+        }
+
+        #unlockAllBtn:hover {
+            background: #ff5252;
+        }
+
+        .password-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .password-modal.hidden {
+            display: none;
+        }
+
+        .password-container {
+            background: #1a2847;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .password-container h1 {
+            color: white;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .password-container p {
+            color: #ccc;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .password-logo {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 30px;
+            object-fit: contain;
+        }
+
+        .password-input {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1em;
+            border: 2px solid #d4af37;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+            background: white;
+            color: #333;
+        }
+
+        .password-input:focus {
+            outline: none;
+            border-color: #ff69b4;
+            box-shadow: 0 0 10px rgba(255, 105, 180, 0.3);
+        }
+
+        .password-btn {
+            width: 100%;
+            padding: 12px;
+            background: #ff69b4;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .password-btn:hover {
+            background: #ff1493;
+        }
+
+        .password-error {
+            color: #ff6b6b;
+            margin-top: 15px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .password-error.show {
+            display: block;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .calendar-grid {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 20px;
+                padding: 30px 15px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .calendar-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 15px;
+                padding: 20px 10px;
+            }
+
+            .door-box {
+                border: 2px solid #d4af37;
+            }
+
+            .ball {
+                width: 60px;
+                height: 60px;
+            }
+
+            .ball-number {
+                font-size: 0.9em;
+            }
+
+            .hint-text {
+                font-size: 0.4em;
+            }
+
+            .password-container {
+                padding: 30px 20px;
+                max-width: 350px;
+            }
+
+            .password-logo {
+                width: 150px;
+                height: 150px;
+                margin: 0 auto 20px;
+            }
+
+            .password-container p {
+                font-size: 0.95em;
+            }
+
+            .password-input {
+                padding: 10px;
+                font-size: 1em;
+                margin-bottom: 15px;
+            }
+
+            .password-btn {
+                padding: 10px;
+                font-size: 1em;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+
+            .calendar-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+                padding: 15px 5px;
+            }
+
+            .door-box {
+                border: 2px solid #d4af37;
+            }
+
+            .ball {
+                width: 50px;
+                height: 50px;
+            }
+
+            .ball-number {
+                font-size: 0.8em;
+            }
+
+            .hint-text {
+                font-size: 0.35em;
+            }
+
+            .password-modal {
+                padding: 20px;
+            }
+
+            .password-container {
+                padding: 20px;
+                max-width: 90vw;
+            }
+
+            .password-logo {
+                width: 120px;
+                height: 120px;
+                margin: 0 auto 15px;
+            }
+
+            .password-container p {
+                font-size: 0.9em;
+                margin-bottom: 20px;
+            }
+
+            .password-input {
+                padding: 8px;
+                font-size: 16px;
+                margin-bottom: 12px;
+            }
+
+            .password-btn {
+                padding: 10px;
+                font-size: 0.95em;
+            }
+
+            .password-error {
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="passwordModal" class="password-modal">
+        <div class="password-container">
+            <img src="images/logo-popup.png" alt="Adventskalender" class="password-logo">
+            <p>Passwort eingeben zum Entsperren</p>
+            <input type="password" id="passwordInput" class="password-input" placeholder="Passwort..." />
+            <button class="password-btn" onclick="checkPassword()">Freischalten</button>
+            <div class="password-error" id="passwordError">Falsches Passwort!</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="debug-toggle">
+            <button id="unlockAllBtn">🔓 Alle Türchen freischalten (Test)</button>
+        </div>
+        <div class="calendar-grid" id="calendar"></div>
+    </div>
+
+    <script>
+        const CORRECT_PASSWORD = 'dave';
+
+        function checkPassword() {
+            const passwordInput = document.getElementById('passwordInput');
+            const passwordError = document.getElementById('passwordError');
+            
+            if (passwordInput.value === CORRECT_PASSWORD) {
+                document.getElementById('passwordModal').classList.add('hidden');
+                passwordError.classList.remove('show');
+            } else {
+                passwordError.classList.add('show');
+                passwordInput.value = '';
+                passwordInput.focus();
+            }
+        }
+
+        // Allow Enter key to submit password
+        document.addEventListener('DOMContentLoaded', function() {
+            const passwordInput = document.getElementById('passwordInput');
+            passwordInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    checkPassword();
+                }
+            });
+            passwordInput.focus();
+        });
+
+        const audioMapping = {
+            1: ['0012.MP3', '0013.MP3'],
+            2: ['0014.MP3', '0015.MP3'],
+            3: ['0016.MP3', '0017.MP3'],
+            4: ['0018.MP3', '0019.MP3'],
+            5: ['0020.MP3', '0021.MP3'],
+            6: null,
+            7: ['0022.MP3', '0023.MP3'],
+            8: ['0024.MP3', '0025.MP3'],
+            9: ['0026.MP3', '0027.MP3'],
+            10: ['0028.MP3', '0029.MP3'],
+            11: ['0030.MP3', '0031.MP3'],
+            12: ['0032.MP3', '0033.MP3'],
+            13: null,
+            14: ['0034.MP3', '0035.MP3'],
+            15: ['0036.MP3', '0037.MP3'],
+            16: ['0038.MP3', '0039.MP3'],
+            17: ['0040.MP3', '0041.MP3'],
+            18: ['0042.MP3', '0043.MP3'],
+            19: ['0044.MP3', '0045.MP3'],
+            20: null,
+            21: ['0046.MP3', '0047.MP3'],
+            22: ['0048.MP3', '0049.MP3', '0050.MP3'],
+            23: ['0051.MP3', '0052.MP3', '0053.MP3'],
+            24: null
+        };
+
+        const audioNumberMapping = {
+            '0012.MP3': 1,
+            '0013.MP3': 2,
+            '0014.MP3': 3,
+            '0015.MP3': 4,
+            '0016.MP3': 5,
+            '0017.MP3': 6,
+            '0018.MP3': 7,
+            '0019.MP3': 8,
+            '0020.MP3': 9,
+            '0021.MP3': 10,
+            '0022.MP3': 11,
+            '0023.MP3': 12,
+            '0024.MP3': 13,
+            '0025.MP3': 14,
+            '0026.MP3': 15,
+            '0027.MP3': 16,
+            '0028.MP3': 17,
+            '0029.MP3': 18,
+            '0030.MP3': 19,
+            '0031.MP3': 20,
+            '0032.MP3': 21,
+            '0033.MP3': 22,
+            '0034.MP3': 23,
+            '0035.MP3': 24,
+            '0036.MP3': 25,
+            '0037.MP3': 26,
+            '0038.MP3': 27,
+            '0039.MP3': 28,
+            '0040.MP3': 29,
+            '0041.MP3': 30,
+            '0042.MP3': 31,
+            '0043.MP3': 32,
+            '0044.MP3': 33,
+            '0045.MP3': 34,
+            '0046.MP3': 35,
+            '0047.MP3': 36,
+            '0048.MP3': 37,
+            '0049.MP3': 38,
+            '0050.MP3': 39,
+            '0051.MP3': 40,
+            '0052.MP3': 41,
+            '0053.MP3': 42
+        };
+
+        const ballImages = ['images/Kugel1.png', 'images/Kugel2.png'];
+        const positionLayouts = {
+            1: [ // 1 Kugel
+                [{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }]
+            ],
+            2: [ // 2 Kugeln - größere Kugel immer rechts
+                // Variante 1: kleine oben-links, große unten-rechts
+                [{ top: '0.5%', left: '0.5%' }, { bottom: '0.5%', right: '0.5%' }],
+                // Variante 2: kleine unten-links, große oben-rechts
+                [{ bottom: '0.5%', left: '0.5%' }, { top: '0.5%', right: '0.5%' }]
+            ],
+            3: [ // 3 Kugeln - zwei oben (kleine links, große rechts), eine unten
+                [{ top: '0.5%', left: '0.5%' }, { top: '0.5%', right: '0.5%' }, { bottom: '0.5%', left: '50%', transform: 'translateX(-50%)' }],
+                [{ top: '0.5%', left: '0.5%' }, { top: '0.5%', right: '0.5%' }, { bottom: '0.5%', left: '50%', transform: 'translateX(-50%)' }]
+            ]
+        };
+
+        const surpriseImages = {
+            6: 'images/surprise-1.png',
+            13: 'images/surprise-2.png',
+            20: 'images/surprise-4.png',
+            24: 'images/surprise-3.png'
+        };
+
+        let currentAudioElements = {};
+
+        function createDoor(day, currentDay, audioFiles) {
+            const container = document.createElement('div');
+            container.className = 'door-container';
+
+            const isLocked = day > currentDay;
+            const isSpecial = audioFiles === null;
+
+            let audioContent = '';
+            if (isSpecial) {
+                const surpriseImg = surpriseImages[day];
+                const surpriseText = day === 24 ? 'Frohe Weihnachten' : 'Heute gibt es eine kleine Überraschung';
+                audioContent = `
+                    <div class="special-message">
+                        <img src="${surpriseImg}" alt="Überraschung">
+                        <div class="special-message-text">${surpriseText}</div>
+                    </div>
+                `;
+            } else if (audioFiles && audioFiles.length > 0) {
+                // Choose layout based on number of audio files
+                const numAudios = audioFiles.length;
+                const layoutOptions = positionLayouts[numAudios] || positionLayouts[2];
+                const layoutIndex = day % layoutOptions.length;
+                const layout = layoutOptions[layoutIndex];
+
+                audioContent = '<div class="audio-player">';
+                audioFiles.forEach((file, index) => {
+                    const ballIndex = index % ballImages.length;
+                    const ballImage = ballImages[ballIndex];
+                    const audioNum = audioNumberMapping[file];
+                    const position = layout[index] || layout[0];
+                    
+                    let positionStyle = 'position: absolute; ';
+                    if (position.top !== undefined) positionStyle += `top: ${position.top}; `;
+                    if (position.bottom !== undefined) positionStyle += `bottom: ${position.bottom}; `;
+                    if (position.left !== undefined) positionStyle += `left: ${position.left}; `;
+                    if (position.right !== undefined) positionStyle += `right: ${position.right}; `;
+                    if (position.transform !== undefined) positionStyle += `transform: ${position.transform}; `;
+                    
+                    // Kleine Kugel (ballIndex 0) immer vorne, große Kugel (ballIndex 1) hinten
+                    const zIndex = ballIndex === 0 ? 'z-index: 10; ' : 'z-index: 5; ';
+                    positionStyle += zIndex;
+                    
+                    audioContent += `
+                        <div class="ball" style="${positionStyle}" data-audio="${file}" data-number="${audioNum}" data-day="${day}">
+                            <img src="${ballImage}" alt="Ball ${audioNum}">
+                            <div class="ball-number">${audioNum}</div>
+                            <audio style="display: none;">
+                                <source src="audio/${file}" type="audio/mpeg">
+                            </audio>
+                        </div>
+                    `;
+                });
+                audioContent += '</div>';
+                
+                // Add hint for first door
+                if (day === 1) {
+                    audioContent += '<div class="hint-text">Ton an und auf Zahl klicken</div>';
+                }
+            } else {
+                audioContent = '<div class="no-audio">Leer</div>';
+            }
+
+            const doorBackgroundImage = `images/kacheln/${day}.png`;
+
+            const html = `
+                <div class="door-box">
+                    <div class="door-front closed ${isLocked ? 'locked' : ''}" style="background-image: url('${doorBackgroundImage}')">
+                    </div>
+                    <div class="door-back">
+                        ${audioContent}
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = html;
+
+            const doorFront = container.querySelector('.door-front');
+            const doorBox = container.querySelector('.door-box');
+
+            if (!isLocked) {
+                doorBox.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    // Only toggle if not clicking on a ball
+                    if (!e.target.closest('.ball') && !e.target.closest('img')) {
+                        doorFront.classList.toggle('closed');
+                        doorFront.classList.toggle('open');
+                    }
+                });
+            }
+
+            // Add click handlers for balls
+            const balls = container.querySelectorAll('.ball');
+            balls.forEach(ball => {
+                ball.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    handleBallClick(this);
+                });
+            });
+
+            return container;
+        }
+
+        function handleBallClick(ballElement) {
+            const audioFile = ballElement.dataset.audio;
+            const audioNum = ballElement.dataset.number;
+            const dayNum = ballElement.dataset.day;
+            const audioElement = ballElement.querySelector('audio');
+            const numberDisplay = ballElement.querySelector('.ball-number');
+
+            const key = `${dayNum}-${audioNum}`;
+
+            // Check if currently playing
+            if (currentAudioElements[key] && !audioElement.paused) {
+                // Pause
+                audioElement.pause();
+                numberDisplay.textContent = audioNum;
+            } else {
+                // Pause all other audio elements
+                Object.keys(currentAudioElements).forEach(k => {
+                    if (k !== key && currentAudioElements[k]) {
+                        currentAudioElements[k].pause();
+                        const ballNum = k.split('-')[1];
+                        const ballElem = document.querySelector(`[data-number="${ballNum}"]`);
+                        if (ballElem) {
+                            ballElem.querySelector('.ball-number').textContent = ballNum;
+                        }
+                    }
+                });
+
+                // Play this audio
+                currentAudioElements[key] = audioElement;
+                audioElement.play();
+                numberDisplay.textContent = '⏸️';
+
+                // Update display when audio ends
+                audioElement.addEventListener('ended', () => {
+                    numberDisplay.textContent = audioNum;
+                }, { once: true });
+            }
+        }
+
+        function initializeCalendar() {
+            const calendar = document.getElementById('calendar');
+            const today = new Date();
+            const year = today.getFullYear();
+            const december1 = new Date(year, 11, 1);
+            const currentDay = today < december1 ? 0 : Math.floor((today - december1) / (1000 * 60 * 60 * 24)) + 1;
+
+            console.log('Today:', today);
+            console.log('Current Day:', currentDay);
+
+            // Custom order: 6 Türchen pro Reihe
+            const doorOrder = [
+                // Reihe 1
+                1, 2, 8, 14, 20, 6,
+                // Reihe 2
+                7, 3, 9, 10, 11, 12,
+                // Reihe 3
+                13, 4, 15, 16, 17, 18,
+                // Reihe 4
+                19, 5, 21, 22, 23, 24
+            ];
+
+            doorOrder.forEach(day => {
+                const audioFiles = audioMapping[day];
+                const door = createDoor(day, currentDay, audioFiles);
+                calendar.appendChild(door);
+            });
+
+            // Add unlock all handler
+            const unlockBtn = document.getElementById('unlockAllBtn');
+            if (unlockBtn) {
+                unlockBtn.addEventListener('click', function() {
+                    document.querySelectorAll('.door-front.locked').forEach(doorFront => {
+                        doorFront.classList.remove('locked');
+                    });
+                    document.querySelectorAll('.lock-icon').forEach(lockIcon => {
+                        lockIcon.style.display = 'none';
+                    });
+                    document.querySelectorAll('.door-box').forEach(doorBox => {
+                        doorBox.style.cursor = 'pointer';
+                    });
+                    // Re-attach click handlers
+                    document.querySelectorAll('.door-box:not(.has-handler)').forEach(doorBox => {
+                        doorBox.classList.add('has-handler');
+                        const doorFront = doorBox.querySelector('.door-front');
+                        doorBox.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            if (!e.target.closest('.ball') && !e.target.closest('img')) {
+                                doorFront.classList.toggle('closed');
+                                doorFront.classList.toggle('open');
+                            }
+                        });
+                    });
+                });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCalendar();
+        });
+    </script>
+</body>
+</html>
